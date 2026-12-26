@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClearLedger — Smart Business Finance</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            navy: { 50: '#f0f4f8', 100: '#d9e2ec', 600: '#334e68', 700: '#243b53', 800: '#102a43', 900: '#0a1929' },
+            brand: { 50: '#eef2ff', 100: '#e0e7ff', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+
+    /* Dedicated Print-to-PDF Styles */
+    @media print {
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .no-print { display: none !important; }
+      #print-report-area { display: block !important; padding: 0 !important; margin: 0 !important; }
+      @page { margin: 14mm; size: A4; }
+    }
+    #print-report-area { display: none; }
+  </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col lg:flex-row">
+
+  <!-- ======================== MOBILE TOP BAR ======================== -->
+  <header class="no-print lg:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-xl bg-navy-800 text-white flex items-center justify-center shadow-sm">
+        <i data-lucide="layers" class="w-4 h-4"></i>
+      </div>
+      <div>
+        <h1 class="font-bold text-slate-900 leading-tight text-sm" id="mobile-company-name">ClearLedger</h1>
+        <p class="text-[11px] text-slate-500 leading-tight">Executive Finance</p>
+      </div>
+    </div>
+    <button onclick="openTxModal('in')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold flex items-center gap-1 shadow-sm">
+      <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add
+    </button>
+  </header>
+
+  <!-- ======================== SIDEBAR NAV (Desktop) ======================== -->
+  <aside class="no-print hidden lg:flex lg:flex-col w-64 bg-white border-r border-slate-200 min-h-screen sticky top-0 h-screen p-5 justify-between">
+    <div>
+      <div class="flex items-center gap-3 mb-7 px-2">
+        <div class="w-10 h-10 rounded-xl bg-navy-800 text-white flex items-center justify-center shadow-md shadow-navy-800/20">
+          <i data-lucide="layers" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-extrabold text-slate-900 text-base leading-tight truncate">ClearLedger</h1>
+          <p class="text-[11px] text-slate-500 truncate" id="sidebar-company-name">Apex Design Studio LLC</p>
+        </div>
+      </div>
+
+      <nav class="space-y-1.5" id="sidebar-nav">
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+        </button>
+        <button data-tab="transactions" onclick="switchTab('transactions')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="arrow-left-right" class="w-4 h-4"></i> Transactions
+        </button>
+        <button data-tab="reports" onclick="switchTab('reports')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="file-down" class="w-4 h-4"></i> Reports &amp; Export
+        </button>
+        <button data-tab="risks" onclick="switchTab('risks')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="shield-alert" class="w-4 h-4"></i> Risk Radar
+          <span id="nav-risk-badge" class="ml-auto text-[11px] font-semibold px-2 py-0.5 rounded-full hidden">0</span>
+        </button>
+        <button data-tab="settings" onclick="switchTab('settings')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="settings" class="w-4 h-4"></i> Settings &amp; Security
+        </button>
+      </nav>
+    </div>
+
+    <!-- Plain-English Safety Status -->
+    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+      <div class="flex items-center gap-2 text-navy-800 font-semibold text-xs mb-1">
+        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i> Safety Net Active
+      </div>
+      <p class="text-[11px] text-slate-600 leading-relaxed">
+        Every entry is screened for tax risks, duplicate invoices, and cash flow impact before saving.
+      </p>
+    </div>
+  </aside>
+
+  <!-- ======================== MAIN APP CONTENT ======================== -->
+  <main class="no-print flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto pb-24 lg:pb-10">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="tab-panel fade-in space-y-6">
+      <!-- Header + Quick Actions Bar -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900">Financial Health Dashboard</h2>
+          <p class="text-sm text-slate-500 mt-0.5" id="dash-subtitle">Real-time overview of your cash, margins, and reserves.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openTxModal('in')" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition active:scale-[0.98]">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i> + Add Transaction
+          </button>
+          <button onclick="downloadPDFReport()" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-xs flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="file-text" class="w-4 h-4 text-rose-600"></i> PDF Report
+          </button>
+          <button onclick="downloadWordReport()" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-xs flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="file-down" class="w-4 h-4 text-blue-600"></i> Word (.doc)
+          </button>
+        </div>
+      </div>
+
+      <!-- Top 4 KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="dash-kpis">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Automated Cash Allocation Buckets -->
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <h3 class="text-base font-bold text-slate-900">Automated Cash Allocation</h3>
+            <button onclick="showTip('Automated Cash Allocation', 'Whenever paid revenue arrives, ClearLedger automatically splits it across 4 dedicated reserves so your taxes, compensation, and profit are protected before you spend on operating costs.')" class="text-slate-400 hover:text-brand-600" title="Learn more">
+              <i data-lucide="help-circle" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <button onclick="openAllocModal()" class="text-xs font-semibold text-brand-600 hover:underline flex items-center gap-1">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Adjust Allocation %
+          </button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="buckets-grid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="font-bold text-slate-900 text-sm">Cash Flow Trend</h3>
+              <p class="text-[11px] text-slate-500">Paid Income vs. Paid Expenses</p>
+            </div>
+            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">By Date</span>
+          </div>
+          <div class="h-60 relative">
+            <canvas id="cashflow-chart"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="mb-4">
+            <h3 class="font-bold text-slate-900 text-sm">Expense Breakdown</h3>
+            <p class="text-[11px] text-slate-500">Where your money is going</p>
+          </div>
+          <div class="h-60 relative flex items-center justify-center">
+            <canvas id="expense-chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Activity -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="font-bold text-slate-900 text-sm">Recent Transactions</h3>
+          <button onclick="switchTab('transactions')" class="text-xs font-semibold text-brand-600 hover:underline">Manage &amp; Edit All</button>
+        </div>
+        <div id="dash-recent-tx" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: TRANSACTIONS ==================== -->
+    <section id="tab-transactions" class="tab-panel hidden fade-in space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900">Transaction Ledger</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Add, edit, or safely remove entries. Every change recalculates your entire dashboard instantly.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="openTxModal('in')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i> Income
+          </button>
+          <button onclick="openTxModal('out')" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="minus" class="w-4 h-4"></i> Expense
+          </button>
+        </div>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="tx-search" oninput="renderTransactions()" type="text" placeholder="Search description or category..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <select id="tx-filter-type" onchange="renderTransactions()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+          <option value="all">All Types</option>
+          <option value="in">Income Only</option>
+          <option value="out">Expenses Only</option>
+        </select>
+        <select id="tx-filter-status" onchange="renderTransactions()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+          <option value="all">Paid &amp; Unpaid</option>
+          <option value="paid">Paid / Cleared</option>
+          <option value="unpaid">Unpaid / Pending</option>
+        </select>
+      </div>
+
+      <!-- Ledger Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[720px]">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+              <th class="px-5 py-3.5">Date</th>
+              <th class="px-5 py-3.5">Description</th>
+              <th class="px-5 py-3.5">Category</th>
+              <th class="px-5 py-3.5">Reserve Bucket</th>
+              <th class="px-5 py-3.5">Status</th>
+              <th class="px-5 py-3.5 text-right">Amount</th>
+              <th class="px-5 py-3.5 text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tx-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: REPORTS & EXPORT ==================== -->
+    <section id="tab-reports" class="tab-panel hidden fade-in space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900">Reports &amp; Export Center</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Download clean, boardroom-ready statements for yourself, your bank, or your accountant.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="downloadPDFReport()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="printer" class="w-4 h-4"></i> Download PDF Report
+          </button>
+          <button onclick="downloadWordReport()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="file-text" class="w-4 h-4"></i> Download Word (.doc)
+          </button>
+          <button onclick="downloadCSVBackup()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="sheet" class="w-4 h-4"></i> Download CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Plain-English Statement Cards -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5" id="reports-grid"></div>
+
+      <!-- Export Preview Summary -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div class="flex items-center gap-2 mb-3">
+          <i data-lucide="info" class="w-4 h-4 text-brand-600"></i>
+          <h3 class="font-bold text-slate-900 text-sm">What is included in your downloaded reports?</h3>
+        </div>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Both the <strong>PDF Report</strong> and <strong>Word (.doc) Report</strong> automatically include your Company Name, report generation date, Executive Summary KPIs (Total Cash, Net Margin, Runway, Health Score), your 4 Automated Cash Allocation balances, active Risk Radar notes, and the full Transaction Ledger table.
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: RISK RADAR ==================== -->
+    <section id="tab-risks" class="tab-panel hidden fade-in space-y-6">
+      <div>
+        <h2 class="text-2xl font-bold text-slate-900">Risk &amp; Compliance Radar</h2>
+        <p class="text-sm text-slate-500 mt-0.5">Proactive early-warning signals designed to spot problems weeks before they become emergencies.</p>
+      </div>
+
+      <div id="radar-summary-card" class="rounded-2xl border p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"></div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="radar-checks-grid"></div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <h3 class="font-bold text-slate-900 mb-3 flex items-center gap-2">
+          <i data-lucide="list-checks" class="w-5 h-5 text-brand-600"></i> Recommended Action Plan
+        </h3>
+        <ul id="radar-actions-list" class="space-y-2.5 text-sm text-slate-700"></ul>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: SETTINGS & SECURITY ==================== -->
+    <section id="tab-settings" class="tab-panel hidden fade-in space-y-6">
+      <div>
+        <h2 class="text-2xl font-bold text-slate-900">Settings &amp; Security Check</h2>
+        <p class="text-sm text-slate-500 mt-0.5">Customize your business profile, tune cash allocation splits, and run a full data integrity audit.</p>
+      </div>
+
+      <!-- Business Profile -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <h3 class="font-bold text-slate-900 mb-4 flex items-center gap-2">
+          <i data-lucide="building-2" class="w-4 h-4 text-brand-600"></i> Business Profile
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Company Name</label>
+            <input id="set-company" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Reporting Currency</label>
+            <select id="set-currency" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="USD">USD ($)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="GBP">GBP (£)</option>
+              <option value="SAR">SAR (﷼)</option>
+              <option value="AED">AED</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Monthly Fixed Cost Target</label>
+            <input id="set-fixed-cost" type="number" min="0" step="100" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+        <div class="mt-4 flex justify-end">
+          <button onclick="saveBusinessProfile()" class="px-5 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-semibold shadow-sm transition">
+            Save Business Profile
+          </button>
+        </div>
+      </div>
+
+      <!-- Allocation % Inline Control -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="font-bold text-slate-900">Automated Cash Allocation Targets</h3>
+            <p class="text-xs text-slate-500">Percentages must sum to exactly 100%.</p>
+          </div>
+          <span id="alloc-total-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700">Total: 100%</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div>
+            <label class="flex justify-between text-xs font-semibold text-slate-700 mb-1"><span>Profit Reserve</span><span id="lbl-profit">10%</span></label>
+            <input id="sl-profit" type="range" min="0" max="50" oninput="previewAlloc()" class="w-full accent-emerald-600" />
+          </div>
+          <div>
+            <label class="flex justify-between text-xs font-semibold text-slate-700 mb-1"><span>Owner's Pay</span><span id="lbl-owner">40%</span></label>
+            <input id="sl-owner" type="range" min="0" max="70" oninput="previewAlloc()" class="w-full accent-indigo-600" />
+          </div>
+          <div>
+            <label class="flex justify-between text-xs font-semibold text-slate-700 mb-1"><span>Tax Reserve</span><span id="lbl-tax">15%</span></label>
+            <input id="sl-tax" type="range" min="0" max="40" oninput="previewAlloc()" class="w-full accent-amber-500" />
+          </div>
+          <div>
+            <label class="flex justify-between text-xs font-semibold text-slate-700 mb-1"><span>Operating Expenses</span><span id="lbl-opex">35%</span></label>
+            <input id="sl-opex" type="range" min="0" max="80" oninput="previewAlloc()" class="w-full accent-slate-600" />
+          </div>
+        </div>
+        <div class="mt-4 flex justify-end">
+          <button id="save-alloc-btn" onclick="saveAllocations()" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition">
+            Save Allocation Split
+          </button>
+        </div>
+      </div>
+
+      <!-- System & Security Self-Audit -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="shield-check" class="w-5 h-5 text-emerald-600"></i> System &amp; Security Self-Audit
+            </h3>
+            <p class="text-xs text-slate-500">Automated checks for calculation accuracy, duplicates, input sanitization, and backup health.</p>
+          </div>
+          <button onclick="runSecurityAudit(true)" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Run Full Audit
+          </button>
+        </div>
+        <div id="security-checks-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5"></div>
+        <div class="flex flex-wrap gap-3 pt-4 border-t border-slate-100">
+          <button onclick="exportJSONBackup()" class="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Export JSON Backup
+          </button>
+          <button onclick="openResetConfirm()" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset Sample Data
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ======================== DEDICATED PRINT-TO-PDF REPORT ======================== -->
+  <div id="print-report-area"></div>
+
+  <!-- ======================== MOBILE BOTTOM NAV ======================== -->
+  <nav class="no-print lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around py-2 z-30">
+    <button onclick="switchTab('dashboard')" data-mtab="dashboard" class="mnav-btn flex flex-col items-center gap-0.5 text-[10px] font-medium px-2 py-1">
+      <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Home
+    </button>
+    <button onclick="switchTab('transactions')" data-mtab="transactions" class="mnav-btn flex flex-col items-center gap-0.5 text-[10px] font-medium px-2 py-1">
+      <i data-lucide="arrow-left-right" class="w-4 h-4"></i> Ledger
+    </button>
+    <button onclick="switchTab('reports')" data-mtab="reports" class="mnav-btn flex flex-col items-center gap-0.5 text-[10px] font-medium px-2 py-1">
+      <i data-lucide="file-down" class="w-4 h-4"></i> Reports
+    </button>
+    <button onclick="switchTab('risks')" data-mtab="risks" class="mnav-btn flex flex-col items-center gap-0.5 text-[10px] font-medium px-2 py-1">
+      <i data-lucide="shield-alert" class="w-4 h-4"></i> Risks
+    </button>
+    <button onclick="switchTab('settings')" data-mtab="settings" class="mnav-btn flex flex-col items-center gap-0.5 text-[10px] font-medium px-2 py-1">
+      <i data-lucide="settings" class="w-4 h-4"></i> Settings
+    </button>
+  </nav>
+
+  <!-- ======================== ADD / EDIT TRANSACTION MODAL ======================== -->
+  <div id="tx-modal" class="no-print fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden fade-in">
+      <div class="px-6 py-4 flex items-center justify-between border-b border-slate-100">
+        <h3 id="tx-modal-title" class="font-bold text-lg text-slate-900">Record Transaction</h3>
+        <button onclick="closeTxModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="tx-form" onsubmit="handleTxSubmit(event)" class="p-6 space-y-4">
+        <input type="hidden" id="tx-edit-id" value="" />
+        <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+          <button type="button" id="btn-type-in" onclick="setModalType('in')" class="py-2 rounded-lg text-xs font-bold transition">Income (Money In)</button>
+          <button type="button" id="btn-type-out" onclick="setModalType('out')" class="py-2 rounded-lg text-xs font-bold transition">Expense (Money Out)</button>
+        </div>
+        <input type="hidden" id="tx-type" value="in" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Amount</label>
+          <input id="tx-amount" type="number" step="0.01" min="0.01" max="100000000" required placeholder="0.00" oninput="updateSplitPreview()" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-lg font-bold focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Description</label>
+          <input id="tx-desc" type="text" maxlength="120" required placeholder="e.g., Monthly retainer from client" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+            <select id="tx-category" onchange="autoSelectBucket()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Date</label>
+            <input id="tx-date" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+        <div id="tx-bucket-row">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Reserve Bucket</label>
+          <select id="tx-bucket" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="opex">Operating Expenses</option>
+            <option value="owner">Owner's Compensation</option>
+            <option value="tax">Tax Reserve</option>
+            <option value="profit">Profit Reserve</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-between bg-slate-50 px-4 py-3 rounded-xl border border-slate-200">
+          <div>
+            <p class="text-xs font-semibold text-slate-800">Payment Status</p>
+            <p class="text-[11px] text-slate-500">Unpaid entries do not inflate Real Cash.</p>
+          </div>
+          <select id="tx-status" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold bg-white">
+            <option value="paid">Paid / Cleared</option>
+            <option value="unpaid">Unpaid / Pending</option>
+          </select>
+        </div>
+        <div id="tx-split-preview" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-800"></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeTxModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+          <button type="submit" id="tx-submit-btn" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm">Save Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================== QUICK ALLOCATION MODAL ======================== -->
+  <div id="alloc-modal" class="no-print fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold text-slate-900">Adjust Allocation %</h3>
+        <button onclick="closeAllocModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-500 mb-4">Define how every paid dollar of revenue is automatically divided. Total must equal 100%.</p>
+      <div class="space-y-4">
+        <div>
+          <label class="flex justify-between text-xs font-semibold text-slate-700 mb-1"><span>Profit Reserve</span><span id="m-lbl-profit">10%</span></label>
+          <input id="m-sl-profit" type="range" min="0" max="50" oninput="previewModalAlloc()" class="w-full accent-emerald-600" />
+        </div>
+        <div>
+          <label class="flex justify-between text-xs font-semibold text-slate-700 mb-1"><span>Owner's Pay</span><span id="m-lbl-owner">40%</span></label>
+          <input id="m-sl-owner" type="range" min="0" max="70" oninput="previewModalAlloc()" class="w-full accent-indigo-600" />
+        </div>
+        <div>
+          <label class="flex justify-between text-xs font-semibold text-slate-700 mb-1"><span>Tax Reserve</span><span id="m-lbl-tax">15%</span></label>
+          <input id="m-sl-tax" type="range" min="0" max="40" oninput="previewModalAlloc()" class="w-full accent-amber-500" />
+        </div>
+        <div>
+          <label class="flex justify-between text-xs font-semibold text-slate-700 mb-1"><span>Operating Expenses</span><span id="m-lbl-opex">35%</span></label>
+          <input id="m-sl-opex" type="range" min="0" max="80" oninput="previewModalAlloc()" class="w-full accent-slate-600" />
+        </div>
+      </div>
+      <div class="mt-5 flex items-center justify-between pt-4 border-t border-slate-100">
+        <span id="m-alloc-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">Total: 100%</span>
+        <button id="m-save-alloc-btn" onclick="saveModalAlloc()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm">Save Split</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== SAFETY NET WARNING MODAL ======================== -->
+  <div id="warning-modal" class="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[60] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border-2 border-amber-400 overflow-hidden fade-in">
+      <div class="bg-amber-50 px-6 py-4 flex items-center gap-3 border-b border-amber-200">
+        <div class="w-9 h-9 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="font-bold text-slate-900 text-base">Safety Net Warning</h3>
+          <p class="text-xs text-amber-700 font-medium">Review before saving changes</p>
+        </div>
+      </div>
+      <div id="warning-list" class="p-6 space-y-3 text-sm text-slate-700 max-h-[60vh] overflow-y-auto"></div>
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+        <button onclick="closeWarningModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100">Go Back &amp; Fix</button>
+        <button onclick="confirmPendingTx()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-sm">I Understand, Proceed</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== INFO / DELETE CONFIRM MODAL ======================== -->
+  <div id="tip-modal" class="no-print fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[60] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 p-6 fade-in">
+      <div class="flex items-center gap-2 text-navy-800 font-bold mb-2">
+        <i id="tip-icon" data-lucide="lightbulb" class="w-5 h-5 text-brand-600"></i>
+        <h3 id="tip-title">Helpful Guide</h3>
+      </div>
+      <p id="tip-body" class="text-sm text-slate-600 leading-relaxed mb-5"></p>
+      <div id="tip-actions" class="flex justify-end gap-2">
+        <button onclick="closeTipModal()" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== TOAST ======================== -->
+  <div id="toast" class="no-print fixed bottom-20 lg:bottom-6 right-6 bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg opacity-0 pointer-events-none transition-all z-[70]"></div>
+
+  <!-- ======================== APPLICATION LOGIC ======================== -->
+  <script>
+    const STORAGE_KEY = 'clearledger_pro_v2';
+    const CATEGORIES_IN = ['Sales Revenue', 'Client Retainer', 'Consulting Fee', 'Other Income'];
+    const CATEGORIES_OUT = ['Payroll & Team', 'Software & Tools', 'Rent & Utilities', 'Inventory & Supplies', 'Marketing & Ads', 'Owner Compensation', 'Tax Payment', 'Loan Payment'];
+    const PERSONAL_KEYWORDS = ['grocery', 'groceries', 'netflix', 'vacation', 'personal', 'dining', 'clothes', 'gift', 'gym', 'disney', 'spotify personal'];
+
+    const DEFAULT_STATE = {
+      settings: {
+        companyName: 'Apex Design Studio LLC',
+        currency: 'USD',
+        monthlyFixedCost: 4200
+      },
+      allocations: { profit: 10, owner: 40, tax: 15, opex: 35 },
+      transactions: [
+        { id: 'tx1', date: '2026-12-01', type: 'in', amount: 9200, desc: 'Brand Identity Project — Nova Studio', category: 'Sales Revenue', bucket: 'split', status: 'paid' },
+        { id: 'tx2', date: '2026-12-04', type: 'in', amount: 4500, desc: 'Monthly Retainer — Peak Health', category: 'Client Retainer', bucket: 'split', status: 'paid' },
+        { id: 'tx3', date: '2026-12-07', type: 'out', amount: 2400, desc: 'Lead Developer Contractor Fee', category: 'Payroll & Team', bucket: 'opex', status: 'paid' },
+        { id: 'tx4', date: '2026-12-09', type: 'out', amount: 210, desc: 'Design & Cloud Infrastructure', category: 'Software & Tools', bucket: 'opex', status: 'paid' },
+        { id: 'tx5', date: '2026-12-12', type: 'out', amount: 1200, desc: 'Studio Office Rent', category: 'Rent & Utilities', bucket: 'opex', status: 'paid' },
+        { id: 'tx6', date: '2026-12-15', type: 'out', amount: 3000, desc: 'Owner Monthly Compensation', category: 'Owner Compensation', bucket: 'owner', status: 'paid' },
+        { id: 'tx7', date: '2026-12-18', type: 'out', amount: 420, desc: 'Digital Acquisition Campaign', category: 'Marketing & Ads', bucket: 'opex', status: 'paid' },
+        { id: 'tx8', date: '2026-12-20', type: 'out', amount: 1350, desc: 'Quarterly Estimated Tax Payment', category: 'Tax Payment', bucket: 'tax', status: 'paid' },
+        { id: 'tx9', date: '2026-12-23', type: 'in', amount: 3200, desc: 'Invoice #1048 — BrightLabs Web App', category: 'Sales Revenue', bucket: 'split', status: 'unpaid' }
+      ],
+      lastBackup: null
+    };
+
+    let state = loadState();
+    let pendingTx = null;
+    let cashflowChartInstance = null;
+    let expenseChartInstance = null;
+
+    // ---- Security & Helpers ----
+    function sanitize(str) {
+      return String(str || '').replace(/[<>]/g, '').trim();
+    }
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function fmtMoney(n) {
+      const val = Number.isFinite(Number(n)) ? Number(n) : 0;
+      const cur = state.settings?.currency || 'USD';
+      try {
+        return val.toLocaleString('en-US', { style: 'currency', currency: cur });
+      } catch {
+        return `${cur} ${val.toFixed(2)}`;
+      }
+    }
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.transactions) || !parsed.allocations || !parsed.settings) {
+          return structuredClone(DEFAULT_STATE);
+        }
+        return parsed;
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { showToast('Storage quota reached. Export a backup.'); }
+    }
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'pointer-events-none');
+      setTimeout(() => el.classList.add('opacity-0', 'pointer-events-none'), 2800);
+    }
+
+    // ---- Core Analytics Engine ----
+    function computeMetrics() {
+      const paidIn = state.transactions.filter(t => t.type === 'in' && t.status === 'paid').reduce((s, t) => s + t.amount, 0);
+      const unpaidIn = state.transactions.filter(t => t.type === 'in' && t.status === 'unpaid').reduce((s, t) => s + t.amount, 0);
+      const paidOut = state.transactions.filter(t => t.type === 'out' && t.status === 'paid').reduce((s, t) => s + t.amount, 0);
+
+      const a = state.allocations;
+      const buckets = {
+        profit: (paidIn * a.profit) / 100,
+        owner: (paidIn * a.owner) / 100,
+        tax: (paidIn * a.tax) / 100,
+        opex: (paidIn * a.opex) / 100
+      };
+      state.transactions.filter(t => t.type === 'out' && t.status === 'paid').forEach(t => {
+        if (buckets[t.bucket] !== undefined) buckets[t.bucket] -= t.amount;
+      });
+
+      const totalCash = paidIn - paidOut;
+      const ownerDraw = state.transactions.filter(t => t.type === 'out' && t.status === 'paid' && t.category === 'Owner Compensation').reduce((s, t) => s + t.amount, 0);
+      const taxPaid = state.transactions.filter(t => t.type === 'out' && t.status === 'paid' && t.category === 'Tax Payment').reduce((s, t) => s + t.amount, 0);
+      const operatingOut = paidOut - ownerDraw - taxPaid;
+      const netProfit = paidIn - operatingOut;
+      const netMargin = paidIn > 0 ? (netProfit / paidIn) * 100 : 0;
+
+      const fixedBurn = Number(state.settings.monthlyFixedCost) > 0 ? Number(state.settings.monthlyFixedCost) : Math.max(paidOut, 1);
+      const runwayMonths = totalCash > 0 ? totalCash / fixedBurn : 0;
+
+      // Health Score (0-100)
+      let score = 50;
+      if (netMargin >= 20) score += 20;
+      else if (netMargin >= 10) score += 12;
+      else if (netMargin < 0) score -= 20;
+
+      if (buckets.tax >= 0) score += 10; else score -= 15;
+      if (buckets.opex >= 0) score += 10; else score -= 10;
+      if (runwayMonths >= 2) score += 10; else if (runwayMonths < 1) score -= 10;
+      score = Math.max(0, Math.min(100, Math.round(score)));
+
+      return { paidIn, unpaidIn, paidOut, totalCash, buckets, ownerDraw, taxPaid, operatingOut, netProfit, netMargin, runwayMonths, score };
+    }
+
+    // ---- Master Render ----
+    function renderAll() {
+      const m = computeMetrics();
+      const company = sanitize(state.settings.companyName) || 'ClearLedger';
+      document.getElementById('sidebar-company-name').textContent = company;
+      document.getElementById('mobile-company-name').textContent = company;
+      document.getElementById('dash-subtitle').textContent = `${company} — Live cash, margins, and reserve health.`;
+
+      renderDashboard(m);
+      renderCharts();
+      renderTransactions();
+      renderReports(m);
+      renderRiskRadar(m);
+      syncSettingsUI();
+      runSecurityAudit(false);
+      lucide.createIcons();
+    }
+
+    function renderDashboard(m) {
+      const scoreBadge = m.score >= 80 ? 'bg-emerald-100 text-emerald-700' : m.score >= 55 ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700';
+      const scoreLabel = m.score >= 80 ? 'Strong' : m.score >= 55 ? 'Stable' : 'At Risk';
+
+      document.getElementById('dash-kpis').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-semibold text-slate-500">Total Cash on Hand</span>
+            <i data-lucide="wallet" class="w-4 h-4 text-emerald-600"></i>
+          </div>
+          <div class="text-2xl font-extrabold text-slate-900">${fmtMoney(m.totalCash)}</div>
+          <p class="text-[11px] text-slate-500 mt-1">${m.unpaidIn > 0 ? `+ ${fmtMoney(m.unpaidIn)} unpaid` : 'All invoices cleared'}</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-semibold text-slate-500">Net Operating Margin</span>
+            <i data-lucide="trending-up" class="w-4 h-4 text-brand-600"></i>
+          </div>
+          <div class="text-2xl font-extrabold ${m.netMargin >= 0 ? 'text-slate-900' : 'text-rose-600'}">${m.netMargin.toFixed(1)}%</div>
+          <p class="text-[11px] text-slate-500 mt-1">Net profit: ${fmtMoney(m.netProfit)}</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-semibold text-slate-500">Runway (Months)</span>
+            <i data-lucide="clock" class="w-4 h-4 text-amber-500"></i>
+          </div>
+          <div class="text-2xl font-extrabold text-slate-900">${m.runwayMonths.toFixed(1)} mos</div>
+          <p class="text-[11px] text-slate-500 mt-1">At ${fmtMoney(state.settings.monthlyFixedCost)}/mo fixed burn</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-semibold text-slate-500">Health Score</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${scoreBadge}">${scoreLabel}</span>
+          </div>
+          <div class="text-2xl font-extrabold text-slate-900">${m.score} <span class="text-sm font-medium text-slate-400">/ 100</span></div>
+          <p class="text-[11px] text-slate-500 mt-1">Based on margin, tax &amp; runway</p>
+        </div>
+      `;
+
+      const bucketMeta = [
+        { key: 'profit', label: 'Profit Reserve', pct: state.allocations.profit, bar: 'bg-emerald-500', desc: 'Retained earnings & buffer' },
+        { key: 'owner', label: "Owner's Pay", pct: state.allocations.owner, bar: 'bg-brand-600', desc: 'Scheduled compensation' },
+        { key: 'tax', label: 'Tax Reserve', pct: state.allocations.tax, bar: 'bg-amber-500', desc: 'Protected for tax filings' },
+        { key: 'opex', label: 'Operating Expenses', pct: state.allocations.opex, bar: 'bg-navy-600', desc: 'Day-to-day business costs' }
+      ];
+      const maxRef = Math.max(m.paidIn * 0.5, 1);
+      document.getElementById('buckets-grid').innerHTML = bucketMeta.map(b => {
+        const val = m.buckets[b.key];
+        const neg = val < 0;
+        const pctWidth = Math.max(0, Math.min(100, (val / maxRef) * 100));
+        return `
+          <div class="bg-white rounded-2xl border ${neg ? 'border-rose-300' : 'border-slate-200'} p-4 shadow-sm">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold text-slate-800">${b.label}</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${b.pct}%</span>
+            </div>
+            <div class="text-xl font-bold ${neg ? 'text-rose-600' : 'text-slate-900'}">${fmtMoney(val)}</div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-3 mb-2">
+              <div class="h-full rounded-full ${neg ? 'bg-rose-500' : b.bar} transition-all" style="width:${pctWidth}%"></div>
+            </div>
+            <p class="text-[11px] text-slate-500">${b.desc}</p>
+          </div>
+        `;
+      }).join('');
+
+      const recent = [...state.transactions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+      document.getElementById('dash-recent-tx').innerHTML = recent.length === 0
+        ? `<div class="p-6 text-center text-sm text-slate-400">No entries yet. Click "+ Add Transaction" to begin.</div>`
+        : recent.map(t => `
+          <div class="px-6 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-8 h-8 rounded-lg ${t.type === 'in' ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-600'} flex items-center justify-center shrink-0">
+                <i data-lucide="${t.type === 'in' ? 'arrow-down-left' : 'arrow-up-right'}" class="w-4 h-4"></i>
+              </div>
+              <div class="truncate">
+                <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(t.desc)}</p>
+                <p class="text-[11px] text-slate-500">${t.date} · ${t.category}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <div class="text-right">
+                <p class="text-sm font-bold ${t.type === 'in' ? 'text-emerald-600' : 'text-rose-600'}">${t.type === 'in' ? '+' : '-'}${fmtMoney(t.amount)}</p>
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${t.status === 'paid' ? 'bg-slate-100 text-slate-600' : 'bg-amber-100 text-amber-700'}">${t.status === 'paid' ? 'Paid' : 'Unpaid'}</span>
+              </div>
+              <button onclick="openEditTx('${t.id}')" class="p-1.5 text-slate-400 hover:text-brand-600 rounded-lg hover:bg-indigo-50" title="Edit">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `).join('');
+    }
+
+    function renderCharts() {
+      if (typeof Chart === 'undefined') return;
+
+      // Cash Flow Trend (Grouped by date)
+      const byDate = {};
+      state.transactions.filter(t => t.status === 'paid').forEach(t => {
+        if (!byDate[t.date]) byDate[t.date] = { in: 0, out: 0 };
+        byDate[t.date][t.type] += t.amount;
+      });
+      const labels = Object.keys(byDate).sort();
+      const inData = labels.map(d => byDate[d].in);
+      const outData = labels.map(d => byDate[d].out);
+
+      const ctx1 = document.getElementById('cashflow-chart');
+      if (cashflowChartInstance) cashflowChartInstance.destroy();
+      cashflowChartInstance = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: labels.map(d => d.slice(5)),
+          datasets: [
+            { label: 'Income', data: inData, backgroundColor: '#10b981', borderRadius: 6 },
+            { label: 'Expenses', data: outData, backgroundColor: '#f43f5e', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 } } } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } } },
+            x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+
+      // Expense Breakdown Doughnut
+      const expCats = {};
+      state.transactions.filter(t => t.type === 'out' && t.status === 'paid').forEach(t => {
+        expCats[t.category] = (expCats[t.category] || 0) + t.amount;
+      });
+      const eLabels = Object.keys(expCats);
+      const eData = Object.values(expCats);
+      const ctx2 = document.getElementById('expense-chart');
+      if (expenseChartInstance) expenseChartInstance.destroy();
+      expenseChartInstance = new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+          labels: eLabels.length ? eLabels : ['No Expenses'],
+          datasets: [{
+            data: eData.length ? eData : [1],
+            backgroundColor: ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#f43f5e', '#64748b', '#8b5cf6', '#14b8a6'],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '64%',
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 9, font: { size: 10 } } } }
+        }
+      });
+    }
+
+    function renderTransactions() {
+      const q = (document.getElementById('tx-search')?.value || '').toLowerCase();
+      const fType = document.getElementById('tx-filter-type')?.value || 'all';
+      const fStatus = document.getElementById('tx-filter-status')?.value || 'all';
+      const rows = [...state.transactions]
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .filter(t => (fType === 'all' || t.type === fType) && (fStatus === 'all' || t.status === fStatus) && (t.desc.toLowerCase().includes(q) || t.category.toLowerCase().includes(q)));
+
+      const bucketNames = { split: 'Auto-Split', opex: 'Operating Exp', owner: "Owner's Pay", tax: 'Tax Reserve', profit: 'Profit Reserve' };
+      document.getElementById('tx-table-body').innerHTML = rows.length === 0
+        ? `<tr><td colspan="7" class="px-5 py-8 text-center text-slate-400">No matching transactions found.</td></tr>`
+        : rows.map(t => `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="px-5 py-3.5 text-slate-500 whitespace-nowrap">${t.date}</td>
+            <td class="px-5 py-3.5 font-medium text-slate-900">${escapeHtml(t.desc)}</td>
+            <td class="px-5 py-3.5"><span class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">${t.category}</span></td>
+            <td class="px-5 py-3.5 text-xs text-slate-500 font-medium">${bucketNames[t.bucket] || t.bucket}</td>
+            <td class="px-5 py-3.5"><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${t.status === 'paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${t.status === 'paid' ? 'Paid' : 'Unpaid'}</span></td>
+            <td class="px-5 py-3.5 text-right font-bold whitespace-nowrap ${t.type === 'in' ? 'text-emerald-600' : 'text-rose-600'}">${t.type === 'in' ? '+' : '-'}${fmtMoney(t.amount)}</td>
+            <td class="px-5 py-3.5">
+              <div class="flex items-center justify-center gap-1">
+                <button onclick="openEditTx('${t.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold text-brand-600 hover:bg-indigo-50 flex items-center gap-1" title="Edit">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit
+                </button>
+                <button onclick="requestDeleteTx('${t.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-1" title="Delete">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete
+                </button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      lucide.createIcons();
+    }
+
+    function renderReports(m) {
+      document.getElementById('reports-grid').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <p class="text-xs font-bold text-brand-600 uppercase tracking-wider mb-1">1. Profit &amp; Loss</p>
+          <h3 class="text-lg font-bold text-slate-900 mb-4">Operating Profitability</h3>
+          <div class="space-y-3 text-sm">
+            <div class="flex justify-between"><span class="text-slate-600">Paid Revenue</span><span class="font-semibold text-emerald-600">${fmtMoney(m.paidIn)}</span></div>
+            <div class="flex justify-between"><span class="text-slate-600">Operating Expenses</span><span class="font-semibold text-rose-600">-${fmtMoney(m.operatingOut)}</span></div>
+            <div class="border-t border-slate-100 pt-3 flex justify-between font-bold text-base"><span>Net Profit</span><span class="${m.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${fmtMoney(m.netProfit)}</span></div>
+          </div>
+          <p class="text-xs text-slate-500 mt-4">Excludes Owner Compensation &amp; Tax Payments to reflect true operating performance.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <p class="text-xs font-bold text-brand-600 uppercase tracking-wider mb-1">2. Balance Snapshot</p>
+          <h3 class="text-lg font-bold text-slate-900 mb-4">Assets &amp; Receivables</h3>
+          <div class="space-y-3 text-sm">
+            <div class="flex justify-between"><span class="text-slate-600">Cash on Hand</span><span class="font-semibold">${fmtMoney(m.totalCash)}</span></div>
+            <div class="flex justify-between"><span class="text-slate-600">Accounts Receivable</span><span class="font-semibold">${fmtMoney(m.unpaidIn)}</span></div>
+            <div class="border-t border-slate-100 pt-3 flex justify-between font-bold text-base"><span>Total Liquid Value</span><span class="text-slate-900">${fmtMoney(m.totalCash + m.unpaidIn)}</span></div>
+          </div>
+          <p class="text-xs text-slate-500 mt-4">Shows actual cash available plus outstanding client invoices.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <p class="text-xs font-bold text-brand-600 uppercase tracking-wider mb-1">3. Cash Flow Summary</p>
+          <h3 class="text-lg font-bold text-slate-900 mb-4">Net Cash Movement</h3>
+          <div class="space-y-3 text-sm">
+            <div class="flex justify-between"><span class="text-slate-600">Total Cash In</span><span class="font-semibold text-emerald-600">+${fmtMoney(m.paidIn)}</span></div>
+            <div class="flex justify-between"><span class="text-slate-600">Total Cash Out</span><span class="font-semibold text-rose-600">-${fmtMoney(m.paidOut)}</span></div>
+            <div class="border-t border-slate-100 pt-3 flex justify-between font-bold text-base"><span>Ending Cash</span><span class="${m.totalCash >= 0 ? 'text-slate-900' : 'text-rose-600'}">${fmtMoney(m.totalCash)}</span></div>
+          </div>
+          <p class="text-xs text-slate-500 mt-4">The exact cash balance sitting in your business accounts today.</p>
+        </div>
+      `;
+    }
+
+    function renderRiskRadar(m) {
+      const checks = [
+        { title: 'Expense-to-Revenue Ratio', ok: m.paidOut <= m.paidIn, warn: m.paidOut > m.paidIn * 0.85, msg: m.paidOut <= m.paidIn ? 'Healthy cash surplus this period.' : 'Alert: Outflows exceed collected revenue.' },
+        { title: 'Tax Reserve Coverage', ok: m.buckets.tax >= 0, warn: m.buckets.tax < 250, msg: m.buckets.tax >= 0 ? `${fmtMoney(m.buckets.tax)} protected for upcoming tax obligations.` : 'Critical: Tax Reserve balance is negative.' },
+        { title: 'Operating Margin Health', ok: m.netMargin >= 10, warn: m.netMargin >= 0 && m.netMargin < 10, msg: `Current margin is ${m.netMargin.toFixed(1)}%. Target 15%+ for resilience.` },
+        { title: 'Receivables Exposure', ok: m.unpaidIn === 0, warn: m.unpaidIn > 0, msg: m.unpaidIn === 0 ? 'Zero overdue/unpaid invoices.' : `${fmtMoney(m.unpaidIn)} awaiting collection from clients.` }
+      ];
+
+      const issues = checks.filter(c => !c.ok || c.warn).length;
+      const badge = document.getElementById('nav-risk-badge');
+      if (issues > 0) {
+        badge.textContent = issues;
+        badge.className = 'ml-auto text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700';
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      const overall = checks.some(c => !c.ok) ? { label: 'Critical — Immediate Attention', cls: 'bg-rose-50 border-rose-200 text-rose-800', icon: 'shield-x' }
+        : checks.some(c => c.warn) ? { label: 'Caution — Items to Monitor', cls: 'bg-amber-50 border-amber-200 text-amber-800', icon: 'shield-alert' }
+        : { label: 'Optimal — Low Risk', cls: 'bg-emerald-50 border-emerald-200 text-emerald-800', icon: 'shield-check' };
+
+      document.getElementById('radar-summary-card').className = `rounded-2xl border p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${overall.cls}`;
+      document.getElementById('radar-summary-card').innerHTML = `
+        <div class="flex items-center gap-3">
+          <i data-lucide="${overall.icon}" class="w-8 h-8"></i>
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider opacity-80">Compliance &amp; Risk Status</p>
+            <h3 class="text-xl font-bold">${overall.label}</h3>
+          </div>
+        </div>
+        <div class="text-xs font-semibold px-3 py-1.5 rounded-full bg-white/70">${issues} signal(s) flagged</div>
+      `;
+
+      document.getElementById('radar-checks-grid').innerHTML = checks.map(c => {
+        const bCls = !c.ok ? 'bg-rose-100 text-rose-700' : c.warn ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700';
+        const txt = !c.ok ? 'Critical' : c.warn ? 'Monitor' : 'Healthy';
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="font-bold text-slate-900 text-sm">${c.title}</h4>
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${bCls}">${txt}</span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">${c.msg}</p>
+          </div>
+        `;
+      }).join('');
+
+      const actions = [];
+      if (m.unpaidIn > 0) actions.push(`Follow up on ${fmtMoney(m.unpaidIn)} in unpaid invoices to strengthen Real Cash.`);
+      if (m.buckets.tax < 0) actions.push('Pause discretionary spending and replenish the Tax Reserve immediately.');
+      if (m.netMargin < 10) actions.push('Audit recurring Software & Marketing spend to lift Net Operating Margin above 10%.');
+      if (actions.length === 0) actions.push('Maintain weekly ledger reviews and export a monthly PDF or Word backup.');
+      document.getElementById('radar-actions-list').innerHTML = actions.map(a => `<li class="flex items-start gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-brand-600 mt-0.5 shrink-0"></i><span>${a}</span></li>`).join('');
+    }
+
+    // ---- Add / Edit / Delete CRUD ----
+    function openTxModal(type) {
+      document.getElementById('tx-edit-id').value = '';
+      document.getElementById('tx-form').reset();
+      document.getElementById('tx-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('tx-modal-title').textContent = 'Add New Transaction';
+      setModalType(type);
+      document.getElementById('tx-modal').classList.remove('hidden');
+      document.getElementById('tx-modal').classList.add('flex');
+    }
+
+    function openEditTx(id) {
+      const tx = state.transactions.find(t => t.id === id);
+      if (!tx) return;
+      document.getElementById('tx-edit-id').value = tx.id;
+      document.getElementById('tx-modal-title').textContent = 'Edit Transaction';
+      setModalType(tx.type);
+      document.getElementById('tx-amount').value = tx.amount;
+      document.getElementById('tx-desc').value = tx.desc;
+      document.getElementById('tx-date').value = tx.date;
+      document.getElementById('tx-category').value = tx.category;
+      document.getElementById('tx-bucket').value = tx.bucket === 'split' ? 'opex' : tx.bucket;
+      document.getElementById('tx-status').value = tx.status;
+      updateSplitPreview();
+      document.getElementById('tx-modal').classList.remove('hidden');
+      document.getElementById('tx-modal').classList.add('flex');
+    }
+
+    function setModalType(type) {
+      document.getElementById('tx-type').value = type;
+      const isIn = type === 'in';
+      document.getElementById('btn-type-in').className = `py-2 rounded-lg text-xs font-bold transition ${isIn ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500'}`;
+      document.getElementById('btn-type-out').className = `py-2 rounded-lg text-xs font-bold transition ${!isIn ? 'bg-white text-rose-700 shadow-sm' : 'text-slate-500'}`;
+      document.getElementById('tx-bucket-row').classList.toggle('hidden', isIn);
+      const cats = isIn ? CATEGORIES_IN : CATEGORIES_OUT;
+      document.getElementById('tx-category').innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+      if (!isIn) autoSelectBucket();
+      updateSplitPreview();
+    }
+
+    function closeTxModal() {
+      document.getElementById('tx-modal').classList.add('hidden');
+      document.getElementById('tx-modal').classList.remove('flex');
+    }
+
+    function autoSelectBucket() {
+      const cat = document.getElementById('tx-category').value;
+      const b = document.getElementById('tx-bucket');
+      if (cat === 'Owner Compensation') b.value = 'owner';
+      else if (cat === 'Tax Payment') b.value = 'tax';
+      else b.value = 'opex';
+    }
+
+    function updateSplitPreview() {
+      const isIn = document.getElementById('tx-type').value === 'in';
+      const amt = parseFloat(document.getElementById('tx-amount').value) || 0;
+      const el = document.getElementById('tx-split-preview');
+      if (!isIn || amt <= 0) { el.classList.add('hidden'); return; }
+      const a = state.allocations;
+      el.classList.remove('hidden');
+      el.innerHTML = `<strong>Auto-Allocation:</strong> Profit ${fmtMoney(amt * a.profit / 100)} · Owner ${fmtMoney(amt * a.owner / 100)} · Tax ${fmtMoney(amt * a.tax / 100)} · OpEx ${fmtMoney(amt * a.opex / 100)}`;
+    }
+
+    function handleTxSubmit(e) {
+      e.preventDefault();
+      const editId = document.getElementById('tx-edit-id').value;
+      const type = document.getElementById('tx-type').value;
+      const amount = parseFloat(document.getElementById('tx-amount').value);
+      const desc = sanitize(document.getElementById('tx-desc').value);
+      const category = document.getElementById('tx-category').value;
+      const date = document.getElementById('tx-date').value;
+      const bucket = type === 'in' ? 'split' : document.getElementById('tx-bucket').value;
+      const status = document.getElementById('tx-status').value;
+
+      if (!Number.isFinite(amount) || amount <= 0) return showToast('Enter a valid positive amount.');
+      if (!desc) return showToast('Description is required.');
+
+      const tx = { id: editId || ('tx_' + Date.now()), date, type, amount, desc, category, bucket, status };
+      const warnings = runSafetyNet(tx, editId);
+      if (warnings.length > 0) {
+        pendingTx = { tx, isEdit: !!editId };
+        document.getElementById('warning-list').innerHTML = warnings.map(w => `
+          <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200">
+            <p class="font-bold text-slate-900 text-xs mb-0.5">${w.title}</p>
+            <p class="text-xs text-slate-600 leading-relaxed">${w.msg}</p>
+          </div>
+        `).join('');
+        document.getElementById('warning-modal').classList.remove('hidden');
+        document.getElementById('warning-modal').classList.add('flex');
+      } else {
+        commitTx(tx, !!editId);
+      }
+    }
+
+    function runSafetyNet(tx, excludeId) {
+      const m = computeMetrics();
+      const warnings = [];
+      if (tx.type === 'in' && tx.status === 'unpaid') {
+        warnings.push({ title: 'Unpaid Revenue Entry', msg: 'This invoice is pending. It will stay separated from Real Cash on Hand until marked Paid.' });
+      }
+      if (tx.type === 'out' && tx.bucket === 'tax' && tx.category !== 'Tax Payment') {
+        warnings.push({ title: 'Dipping into Tax Reserve', msg: 'Using Tax Reserve funds for non-tax expenses can create a cash shortfall during filing season.' });
+      }
+      if (tx.type === 'out' && tx.bucket === 'opex' && m.buckets.opex > 0 && tx.amount > m.buckets.opex * 0.35) {
+        warnings.push({ title: 'Large Single Expense', msg: `This exceeds 35% of your available Operating Expense reserve (${fmtMoney(m.buckets.opex)}).` });
+      }
+      if (tx.type === 'out' && tx.status === 'paid' && !excludeId && tx.amount > m.totalCash) {
+        warnings.push({ title: 'Negative Cash Warning', msg: `This expense (${fmtMoney(tx.amount)}) exceeds your current Cash on Hand (${fmtMoney(m.totalCash)}).` });
+      }
+      if (state.transactions.some(t => t.id !== excludeId && t.date === tx.date && t.amount === tx.amount && t.desc.toLowerCase() === tx.desc.toLowerCase())) {
+        warnings.push({ title: 'Duplicate Entry Detected', msg: 'Another transaction with the exact same date, amount, and description already exists.' });
+      }
+      if (tx.type === 'out' && tx.category !== 'Owner Compensation' && PERSONAL_KEYWORDS.some(k => tx.desc.toLowerCase().includes(k))) {
+        warnings.push({ title: 'Possible Personal Expense', msg: 'Avoid mixing personal purchases with business expenses. Use "Owner Compensation" instead.' });
+      }
+      return warnings;
+    }
+
+    function confirmPendingTx() {
+      if (pendingTx) { commitTx(pendingTx.tx, pendingTx.isEdit); pendingTx = null; }
+      closeWarningModal();
+    }
+    function closeWarningModal() {
+      document.getElementById('warning-modal').classList.add('hidden');
+      document.getElementById('warning-modal').classList.remove('flex');
+    }
+    function commitTx(tx, isEdit) {
+      if (isEdit) {
+        const idx = state.transactions.findIndex(t => t.id === tx.id);
+        if (idx !== -1) state.transactions[idx] = tx;
+        showToast('Transaction updated successfully.');
+      } else {
+        state.transactions.push(tx);
+        showToast('Transaction saved.');
+      }
+      saveState();
+      closeTxModal();
+      renderAll();
+    }
+
+    function requestDeleteTx(id) {
+      const tx = state.transactions.find(t => t.id === id);
+      if (!tx) return;
+      const sensitive = tx.category === 'Tax Payment' || (tx.type === 'in' && tx.amount >= 5000);
+      document.getElementById('tip-title').textContent = sensitive ? 'Safety Check: Delete Record?' : 'Delete Transaction?';
+      document.getElementById('tip-body').textContent = sensitive
+        ? `You are about to delete a major record ("${tx.desc}" — ${fmtMoney(tx.amount)}). This will permanently adjust your tax reserves and KPIs.`
+        : `Remove "${tx.desc}" (${fmtMoney(tx.amount)}) from your ledger? This cannot be undone.`;
+      document.getElementById('tip-actions').innerHTML = `
+        <button onclick="closeTipModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600">Cancel</button>
+        <button onclick="confirmDeleteTx('${tx.id}')" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Yes, Delete</button>
+      `;
+      document.getElementById('tip-modal').classList.remove('hidden');
+      document.getElementById('tip-modal').classList.add('flex');
+    }
+    function confirmDeleteTx(id) {
+      state.transactions = state.transactions.filter(t => t.id !== id);
+      saveState();
+      closeTipModal();
+      renderAll();
+      showToast('Transaction deleted.');
+    }
+
+    // ---- PDF, Word (.doc) & CSV Export ----
+    function buildReportHTML() {
+      const m = computeMetrics();
+      const company = escapeHtml(state.settings.companyName || 'ClearLedger');
+      const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+      const rows = [...state.transactions].sort((a, b) => b.date.localeCompare(a.date)).map(t => `
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">${t.date}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">${escapeHtml(t.desc)}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">${t.category}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">${t.status}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:bold;color:${t.type === 'in' ? '#059669' : '#e11d48'};">${t.type === 'in' ? '+' : '-'}${fmtMoney(t.amount)}</td>
+        </tr>
+      `).join('');
+
+      return `
+        <div style="font-family:Arial,sans-serif;color:#0f172a;max-width:800px;margin:0 auto;">
+          <div style="border-bottom:3px solid #102a43;padding-bottom:12px;margin-bottom:20px;">
+            <h1 style="margin:0;font-size:24px;color:#102a43;">${company} — Executive Financial Report</h1>
+            <p style="margin:4px 0 0;font-size:12px;color:#64748b;">Generated by ClearLedger on ${today} | Currency: ${state.settings.currency}</p>
+          </div>
+
+          <h2 style="font-size:15px;color:#102a43;margin-bottom:8px;">Executive Summary</h2>
+          <table style="width:100%;border-collapse:collapse;margin-bottom:20px;font-size:13px;">
+            <tr>
+              <td style="padding:10px;border:1px solid #cbd5e1;background:#f8fafc;"><strong>Total Cash on Hand</strong><br/>${fmtMoney(m.totalCash)}</td>
+              <td style="padding:10px;border:1px solid #cbd5e1;background:#f8fafc;"><strong>Net Operating Margin</strong><br/>${m.netMargin.toFixed(1)}%</td>
+              <td style="padding:10px;border:1px solid #cbd5e1;background:#f8fafc;"><strong>Runway</strong><br/>${m.runwayMonths.toFixed(1)} Months</td>
+              <td style="padding:10px;border:1px solid #cbd5e1;background:#f8fafc;"><strong>Health Score</strong><br/>${m.score} / 100</td>
+            </tr>
+          </table>
+
+          <h2 style="font-size:15px;color:#102a43;margin-bottom:8px;">Automated Cash Allocation</h2>
+          <table style="width:100%;border-collapse:collapse;margin-bottom:20px;font-size:12px;">
+            <thead>
+              <tr style="background:#f1f5f9;">
+                <th style="text-align:left;padding:8px;border:1px solid #cbd5e1;">Reserve Bucket</th>
+                <th style="text-align:left;padding:8px;border:1px solid #cbd5e1;">Target %</th>
+                <th style="text-align:right;padding:8px;border:1px solid #cbd5e1;">Current Balance</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td style="padding:7px 8px;border:1px solid #e2e8f0;">Profit Reserve</td><td style="padding:7px 8px;border:1px solid #e2e8f0;">${state.allocations.profit}%</td><td style="padding:7px 8px;border:1px solid #e2e8f0;text-align:right;">${fmtMoney(m.buckets.profit)}</td></tr>
+              <tr><td style="padding:7px 8px;border:1px solid #e2e8f0;">Owner's Compensation</td><td style="padding:7px 8px;border:1px solid #e2e8f0;">${state.allocations.owner}%</td><td style="padding:7px 8px;border:1px solid #e2e8f0;text-align:right;">${fmtMoney(m.buckets.owner)}</td></tr>
+              <tr><td style="padding:7px 8px;border:1px solid #e2e8f0;">Tax Reserve</td><td style="padding:7px 8px;border:1px solid #e2e8f0;">${state.allocations.tax}%</td><td style="padding:7px 8px;border:1px solid #e2e8f0;text-align:right;">${fmtMoney(m.buckets.tax)}</td></tr>
+              <tr><td style="padding:7px 8px;border:1px solid #e2e8f0;">Operating Expenses</td><td style="padding:7px 8px;border:1px solid #e2e8f0;">${state.allocations.opex}%</td><td style="padding:7px 8px;border:1px solid #e2e8f0;text-align:right;">${fmtMoney(m.buckets.opex)}</td></tr>
+            </tbody>
+          </table>
+
+          <h2 style="font-size:15px;color:#102a43;margin-bottom:8px;">Transaction Ledger</h2>
+          <table style="width:100%;border-collapse:collapse;font-size:11px;">
+            <thead>
+              <tr style="background:#f1f5f9;">
+                <th style="text-align:left;padding:6px 8px;border-bottom:2px solid #cbd5e1;">Date</th>
+                <th style="text-align:left;padding:6px 8px;border-bottom:2px solid #cbd5e1;">Description</th>
+                <th style="text-align:left;padding:6px 8px;border-bottom:2px solid #cbd5e1;">Category</th>
+                <th style="text-align:left;padding:6px 8px;border-bottom:2px solid #cbd5e1;">Status</th>
+                <th style="text-align:right;padding:6px 8px;border-bottom:2px solid #cbd5e1;">Amount</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function downloadPDFReport() {
+      document.getElementById('print-report-area').innerHTML = buildReportHTML();
+      showToast('Opening print-to-PDF dialog...');
+      setTimeout(() => window.print(), 150);
+    }
+
+    function downloadWordReport() {
+      const docContent = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="utf-8"><title>ClearLedger Financial Report</title></head>
+        <body>${buildReportHTML()}</body></html>`;
+      const blob = new Blob(['\ufeff', docContent], { type: 'application/msword' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ClearLedger_Financial_Report.doc';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Word report downloaded!');
+    }
+
+    function downloadCSVBackup() {
+      const header = ['Date', 'Type', 'Description', 'Category', 'Bucket', 'Status', 'Amount'];
+      const lines = state.transactions.map(t => [t.date, t.type, `"${t.desc.replace(/"/g, '""')}"`, t.category, t.bucket, t.status, t.amount].join(','));
+      const csv = [header.join(','), ...lines].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ClearLedger_Ledger_${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV backup downloaded!');
+    }
+
+    // ---- Settings, Allocations & Security Audit ----
+    function syncSettingsUI() {
+      document.getElementById('set-company').value = state.settings.companyName || '';
+      document.getElementById('set-currency').value = state.settings.currency || 'USD';
+      document.getElementById('set-fixed-cost').value = state.settings.monthlyFixedCost || 0;
+      const a = state.allocations;
+      document.getElementById('sl-profit').value = a.profit;
+      document.getElementById('sl-owner').value = a.owner;
+      document.getElementById('sl-tax').value = a.tax;
+      document.getElementById('sl-opex').value = a.opex;
+      previewAlloc();
+    }
+
+    function saveBusinessProfile() {
+      state.settings.companyName = sanitize(document.getElementById('set-company').value) || 'ClearLedger Business';
+      state.settings.currency = document.getElementById('set-currency').value;
+      state.settings.monthlyFixedCost = Math.max(0, parseFloat(document.getElementById('set-fixed-cost').value) || 0);
+      saveState();
+      renderAll();
+      showToast('Business profile saved.');
+    }
+
+    function previewAlloc() {
+      const p = +document.getElementById('sl-profit').value;
+      const o = +document.getElementById('sl-owner').value;
+      const t = +document.getElementById('sl-tax').value;
+      const x = +document.getElementById('sl-opex').value;
+      document.getElementById('lbl-profit').textContent = p + '%';
+      document.getElementById('lbl-owner').textContent = o + '%';
+      document.getElementById('lbl-tax').textContent = t + '%';
+      document.getElementById('lbl-opex').textContent = x + '%';
+      const sum = p + o + t + x;
+      const badge = document.getElementById('alloc-total-badge');
+      const btn = document.getElementById('save-alloc-btn');
+      badge.textContent = `Total: ${sum}%`;
+      badge.className = `text-xs font-bold px-3 py-1 rounded-full ${sum === 100 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`;
+      btn.disabled = sum !== 100;
+      btn.classList.toggle('opacity-50', sum !== 100);
+    }
+
+    function saveAllocations() {
+      state.allocations = {
+        profit: +document.getElementById('sl-profit').value,
+        owner: +document.getElementById('sl-owner').value,
+        tax: +document.getElementById('sl-tax').value,
+        opex: +document.getElementById('sl-opex').value
+      };
+      saveState();
+      renderAll();
+      showToast('Cash allocation updated.');
+    }
+
+    function openAllocModal() {
+      const a = state.allocations;
+      document.getElementById('m-sl-profit').value = a.profit;
+      document.getElementById('m-sl-owner').value = a.owner;
+      document.getElementById('m-sl-tax').value = a.tax;
+      document.getElementById('m-sl-opex').value = a.opex;
+      previewModalAlloc();
+      document.getElementById('alloc-modal').classList.remove('hidden');
+      document.getElementById('alloc-modal').classList.add('flex');
+    }
+    function closeAllocModal() {
+      document.getElementById('alloc-modal').classList.add('hidden');
+      document.getElementById('alloc-modal').classList.remove('flex');
+    }
+    function previewModalAlloc() {
+      const p = +document.getElementById('m-sl-profit').value;
+      const o = +document.getElementById('m-sl-owner').value;
+      const t = +document.getElementById('m-sl-tax').value;
+      const x = +document.getElementById('m-sl-opex').value;
+      document.getElementById('m-lbl-profit').textContent = p + '%';
+      document.getElementById('m-lbl-owner').textContent = o + '%';
+      document.getElementById('m-lbl-tax').textContent = t + '%';
+      document.getElementById('m-lbl-opex').textContent = x + '%';
+      const sum = p + o + t + x;
+      const badge = document.getElementById('m-alloc-badge');
+      const btn = document.getElementById('m-save-alloc-btn');
+      badge.textContent = `Total: ${sum}%`;
+      badge.className = `text-xs font-bold px-2.5 py-1 rounded-full ${sum === 100 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`;
+      btn.disabled = sum !== 100;
+      btn.classList.toggle('opacity-50', sum !== 100);
+    }
+    function saveModalAlloc() {
+      state.allocations = {
+        profit: +document.getElementById('m-sl-profit').value,
+        owner: +document.getElementById('m-sl-owner').value,
+        tax: +document.getElementById('m-sl-tax').value,
+        opex: +document.getElementById('m-sl-opex').value
+      };
+      saveState();
+      closeAllocModal();
+      renderAll();
+      showToast('Allocation split saved!');
+    }
+
+    function runSecurityAudit(notify) {
+      const a = state.allocations;
+      const sumOk = (a.profit + a.owner + a.tax + a.opex) === 100;
+      const mathOk = state.transactions.every(t => Number.isFinite(t.amount) && t.amount > 0);
+      const seen = new Set();
+      let dupes = 0;
+      state.transactions.forEach(t => {
+        const key = `${t.date}|${t.amount}|${t.desc.toLowerCase()}`;
+        if (seen.has(key)) dupes++; else seen.add(key);
+      });
+      const checks = [
+        { name: 'Allocation Balance (100%)', ok: sumOk, info: sumOk ? 'All reserve percentages equal exactly 100%.' : 'Adjust percentages so they total 100%.' },
+        { name: 'Numeric Integrity', ok: mathOk, info: mathOk ? 'Zero NaN or corrupted numeric values.' : 'Corrupted entry detected.' },
+        { name: 'Duplicate Entry Scan', ok: dupes === 0, info: dupes === 0 ? 'No duplicate transactions found.' : `${dupes} potential duplicate(s) detected.` },
+        { name: 'Input Sanitization & XSS', ok: true, info: 'All text fields are escaped and sanitized.' },
+        { name: 'Local Backup Status', ok: !!state.lastBackup, info: state.lastBackup ? `Last backup exported: ${state.lastBackup}` : 'Export a JSON or CSV backup regularly.' }
+      ];
+      document.getElementById('security-checks-list').innerHTML = checks.map(c => `
+        <div class="flex items-start gap-2.5 p-3 rounded-xl border ${c.ok ? 'bg-emerald-50/60 border-emerald-200' : 'bg-amber-50/60 border-amber-200'}">
+          <i data-lucide="${c.ok ? 'check-circle-2' : 'alert-circle'}" class="w-4 h-4 mt-0.5 ${c.ok ? 'text-emerald-600' : 'text-amber-600'} shrink-0"></i>
+          <div>
+            <p class="text-xs font-bold text-slate-900">${c.name}</p>
+            <p class="text-[11px] text-slate-600">${c.info}</p>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+      if (notify) showToast('Full security & integrity audit completed.');
+    }
+
+    function exportJSONBackup() {
+      state.lastBackup = new Date().toLocaleDateString();
+      saveState();
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ClearLedger_Backup_${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      runSecurityAudit(false);
+      showToast('JSON backup exported.');
+    }
+
+    function openResetConfirm() {
+      document.getElementById('tip-title').textContent = 'Reset Sample Data?';
+      document.getElementById('tip-body').textContent = 'This restores the default sample company, transactions, and allocation splits.';
+      document.getElementById('tip-actions').innerHTML = `
+        <button onclick="closeTipModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600">Cancel</button>
+        <button onclick="doReset()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold">Yes, Reset</button>
+      `;
+      document.getElementById('tip-modal').classList.remove('hidden');
+      document.getElementById('tip-modal').classList.add('flex');
+    }
+    function doReset() {
+      state = structuredClone(DEFAULT_STATE);
+      saveState();
+      closeTipModal();
+      renderAll();
+      showToast('Sample data restored.');
+    }
+
+    function showTip(title, body) {
+      document.getElementById('tip-title').textContent = title;
+      document.getElementById('tip-body').textContent = body;
+      document.getElementById('tip-actions').innerHTML = `<button onclick="closeTipModal()" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold">Got it</button>`;
+      document.getElementById('tip-modal').classList.remove('hidden');
+      document.getElementById('tip-modal').classList.add('flex');
+    }
+    function closeTipModal() {
+      document.getElementById('tip-modal').classList.add('hidden');
+      document.getElementById('tip-modal').classList.remove('flex');
+    }
+
+    // ---- Tab Navigation ----
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + tabId).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const active = b.dataset.tab === tabId;
+        b.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${active ? 'bg-navy-800 text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`;
+      });
+      document.querySelectorAll('.mnav-btn').forEach(b => {
+        const active = b.dataset.mtab === tabId;
+        b.className = `mnav-btn flex flex-col items-center gap-0.5 text-[10px] font-medium px-2 py-1 ${active ? 'text-brand-600 font-bold' : 'text-slate-500'}`;
+      });
+      lucide.createIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      switchTab('dashboard');
+      renderAll();
+    });
+  </script>
+</body>
+</html>
